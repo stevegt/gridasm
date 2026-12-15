@@ -93,8 +93,8 @@ To retain a complete run, first choose a new or empty directory outside the
 repository, then pass its absolute path to the existing test script:
 
 ```sh
-mkdir -m 700 /tmp/gridspec-autonomous-retained
-GRID_AUTONOMOUS_FIXTURE_DIR=/tmp/gridspec-autonomous-retained \
+mkdir -m 700 /tmp/gridasm-autonomous-retained
+GRID_AUTONOMOUS_FIXTURE_DIR=/tmp/gridasm-autonomous-retained \
     ./scripts/test-autonomous-node-containers
 ```
 
@@ -102,8 +102,8 @@ Use the heterogeneous-reducer script in the same way when the retained run
 should exercise every configured reducer language:
 
 ```sh
-mkdir -m 700 /tmp/gridspec-autonomous-go-nodes-heterogeneous-reducers
-GRID_AUTONOMOUS_FIXTURE_DIR=/tmp/gridspec-autonomous-go-nodes-heterogeneous-reducers \
+mkdir -m 700 /tmp/gridasm-autonomous-go-nodes-heterogeneous-reducers
+GRID_AUTONOMOUS_FIXTURE_DIR=/tmp/gridasm-autonomous-go-nodes-heterogeneous-reducers \
     ./scripts/test-autonomous-go-nodes-heterogeneous-reducers
 ```
 

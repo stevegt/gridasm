@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"crypto/ed25519"
+	"errors"
 	"flag"
 	"fmt"
 	"net"
@@ -13,17 +14,19 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	gridmachine "github.com/promisegrid/gridspec/x/grid-machine-language"
+	gridmachine "github.com/stevegt/gridasm"
 )
 
 func main() {
 	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "grid-agent-daemon:", err)
+		if _, err := fmt.Fprintln(os.Stderr, "grid-agent-daemon:", err); err != nil {
+			panic(err)
+		}
 		os.Exit(1)
 	}
 }
 
-func run() error {
+func run() (resultErr error) {
 	var storePath, keyPath, programText, runText, roleText, listenAddress, readyPath string
 	var crashAfterAccept bool
 	flag.StringVar(&storePath, "store", "", "agent store directory")
@@ -63,13 +66,19 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	defer listener.Close()
+	defer func() {
+		if err := listener.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
+			resultErr = errors.Join(resultErr, err)
+		}
+	}()
 	if readyPath != "" {
 		if err := os.WriteFile(readyPath, []byte(listener.Addr().String()+"\n"), 0o600); err != nil {
 			return err
 		}
 	}
-	fmt.Fprintln(os.Stdout, listener.Addr())
+	if _, err := fmt.Fprintln(os.Stdout, listener.Addr()); err != nil {
+		return fmt.Errorf("write listener address: %w", err)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	daemon := &gridmachine.AgentDaemon{

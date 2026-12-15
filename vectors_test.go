@@ -11,8 +11,8 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/cas"
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/cas"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 const vectorPath = "testdata/conformance-v0.json"

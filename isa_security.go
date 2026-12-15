@@ -7,7 +7,7 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 // DetachedSignature identifies an exact signed CAS object.

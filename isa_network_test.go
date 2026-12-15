@@ -14,7 +14,7 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 // These are public coordinator CIDs from the qualified local fixtures,
@@ -27,7 +27,7 @@ var pluralNetworkISAs = map[string]string{
 
 type pluralNetworkReceipt struct {
 	Mode, ISA, Program, Run, Head, Input, Output string
-	Replies                                    []string
+	Replies                                      []string
 }
 
 // These are handwritten reference-executor processes, not generated libgrid
@@ -59,7 +59,7 @@ func TestAutonomousPluralISAReferenceNodes(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	prefix := fmt.Sprintf("gridspec-plural-%d-%d", os.Getpid(), autonomousSerial.Add(1))
+	prefix := fmt.Sprintf("gridasm-plural-%d-%d", os.Getpid(), autonomousSerial.Add(1))
 	network := prefix + "-net"
 	runDockerTestCommand(t, "network", "create", network)
 	t.Cleanup(func() { runDockerCleanupCommand(t, "No such network", "network", "rm", network) })
@@ -69,7 +69,7 @@ func TestAutonomousPluralISAReferenceNodes(t *testing.T) {
 		}
 	})
 	for _, mode := range modes {
-		args := []string{"run", "-d", "--name", prefix+"-"+mode, "--network", network,
+		args := []string{"run", "-d", "--name", prefix + "-" + mode, "--network", network,
 			"--network-alias", mode, "--user", fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()),
 			"--mount", "type=bind,src=" + filepath.Join(root, mode) + ",dst=/runtime",
 			"--mount", "type=bind,src=" + filepath.Join(root, mode+".key") + ",dst=/node.key,readonly",
@@ -302,7 +302,7 @@ func TestPluralISAReferenceNodeProcess(t *testing.T) {
 			t.Fatal(err)
 		}
 		run, err := PutISARunContext(ctx, store, ISARunContext{
-			Nonce: putRawBlock(t, ctx, store, []byte("plural-network/"+mode)),
+			Nonce:   putRawBlock(t, ctx, store, []byte("plural-network/"+mode)),
 			Program: image.Descriptor, InitialState: state, Roles: []RoleBinding{{Role: role.CID, Agent: self}},
 		})
 		if err != nil {
@@ -372,7 +372,11 @@ func TestPluralISAReferenceNodeProcess(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer listener.Close()
+		defer func() {
+			if closeErr := listener.Close(); closeErr != nil {
+				t.Logf("close plural provider listener: %v", closeErr)
+			}
+		}()
 		if err := listener.(*net.TCPListener).SetDeadline(time.Now().Add(45 * time.Second)); err != nil {
 			t.Fatal(err)
 		}
@@ -380,7 +384,11 @@ func TestPluralISAReferenceNodeProcess(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer conn.Close()
+		defer func() {
+			if closeErr := conn.Close(); closeErr != nil {
+				t.Logf("close plural provider connection: %v", closeErr)
+			}
+		}()
 		if err := conn.SetDeadline(time.Now().Add(45 * time.Second)); err != nil {
 			t.Fatal(err)
 		}
@@ -497,8 +505,8 @@ func TestPluralISAReferenceNodeProcess(t *testing.T) {
 		t.Helper()
 		raw := func(s string) cid.Cid { return putRawBlock(t, ctx, store, []byte(s)) }
 		value, err := PutSideEffectProtocol(ctx, store, SideEffectProtocol{
-			Name: name, RequestProtocol: raw(name+"/request"), ReplyProtocol: raw(name+"/reply"),
-			CapabilityClass: raw(name+"/class"),
+			Name: name, RequestProtocol: raw(name + "/request"), ReplyProtocol: raw(name + "/reply"),
+			CapabilityClass: raw(name + "/class"),
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -536,7 +544,7 @@ func TestPluralISAReferenceNodeProcess(t *testing.T) {
 	image, run := makeRun(ISAAssembly{
 		Instructions: []ISAInstruction{requestOpcode("manufacture", makeEffect, "demo.input-cid"),
 			predicate("assess", 30, false), requestOpcode("inspect", inspectEffect, "demo.evidence"), predicate("accept", 0, true)},
-		SideEffects: []cid.Cid{makeEffect.CID, inspectEffect.CID},
+		SideEffects:  []cid.Cid{makeEffect.CID, inspectEffect.CID},
 		Capabilities: []cid.Cid{makeEffect.CapabilityClass, inspectEffect.CapabilityClass},
 	}, inputCID, input)
 	routes := map[string]string{makeEffect.CID.KeyString(): "stack", inspectEffect.CID.KeyString(): "register"}

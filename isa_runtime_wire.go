@@ -9,7 +9,7 @@ import (
 	"github.com/fxamacker/cbor/v2"
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 // PutISARunContext stores one run identity and its role bindings.
@@ -233,11 +233,15 @@ func loadRoleHandoff(ctx context.Context, store Store, protocols ISAProtocols, b
 func putSideEffectRequest(ctx context.Context, store Store, effect SideEffectProtocol, value sideEffectRequestMessage) (cid.Cid, error) {
 	fields := []cid.Cid{value.Protocol, value.Program, value.Run, value.Transition, value.Instruction, value.Payload, value.Continuation}
 	slots := make([][]byte, len(fields))
+	var err error
 	for index, field := range fields {
 		if !field.Defined() {
 			return cid.Undef, fmt.Errorf("side-effect request contains undefined CID")
 		}
-		slots[index], _ = gridwire.EncodeCID(field)
+		slots[index], err = gridwire.EncodeCID(field)
+		if err != nil {
+			return cid.Undef, err
+		}
 	}
 	return putGrid(ctx, store, effect.RequestProtocol, slots...)
 }

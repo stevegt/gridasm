@@ -17,8 +17,8 @@ import (
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
 
-	"github.com/promisegrid/gridspec/cas"
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/cas"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 const (
@@ -421,7 +421,11 @@ func putWASMModuleArtifact(ctx context.Context, store Store, protocols WASMModul
 		}
 	}
 	var err error
-	value.CID, err = putGrid(ctx, store, protocols.Artifact, encodeDefinedCIDSlots(fields)...)
+	slots, err := encodeDefinedCIDSlots(fields)
+	if err != nil {
+		return WASMModuleArtifact{}, err
+	}
+	value.CID, err = putGrid(ctx, store, protocols.Artifact, slots...)
 	return value, err
 }
 
@@ -496,7 +500,11 @@ func putWASMModuleBuildReceipt(ctx context.Context, store Store, protocols WASMM
 		}
 	}
 	var err error
-	value.CID, err = putGrid(ctx, store, protocols.Receipt, encodeDefinedCIDSlots(fields)...)
+	slots, err := encodeDefinedCIDSlots(fields)
+	if err != nil {
+		return WASMModuleBuildReceipt{}, err
+	}
+	value.CID, err = putGrid(ctx, store, protocols.Receipt, slots...)
 	return value, err
 }
 

@@ -3,6 +3,7 @@ package gridmachine
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -16,7 +17,7 @@ import (
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
 
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 const (
@@ -249,7 +250,11 @@ func putServiceTargetArtifact(ctx context.Context, store Store, value ServiceTar
 			return ServiceTargetArtifact{}, err
 		}
 	}
-	value.CID, err = putGrid(ctx, store, protocols.Artifact, encodeDefinedCIDSlots(fields)...)
+	slots, err := encodeDefinedCIDSlots(fields)
+	if err != nil {
+		return ServiceTargetArtifact{}, err
+	}
+	value.CID, err = putGrid(ctx, store, protocols.Artifact, slots...)
 	return value, err
 }
 
@@ -337,7 +342,11 @@ func putServiceTargetReceipt(ctx context.Context, store Store, value ServiceTarg
 		SourceMap: artifact.SourceMap, Conformance: artifact.Conformance,
 	}
 	fields := []cid.Cid{value.Artifact, value.Module, value.Compiler, value.Backend, value.Target, value.Source, value.SourceMap, value.Conformance}
-	value.CID, err = putGrid(ctx, store, protocols.Receipt, encodeDefinedCIDSlots(fields)...)
+	slots, err := encodeDefinedCIDSlots(fields)
+	if err != nil {
+		return ServiceTargetBuildReceipt{}, err
+	}
+	value.CID, err = putGrid(ctx, store, protocols.Receipt, slots...)
 	return value, err
 }
 
@@ -625,12 +634,14 @@ func instantiateWASMServiceTarget(ctx context.Context, moduleBytes []byte, behav
 	runtime := wazero.NewRuntime(ctx)
 	module, err := runtime.Instantiate(ctx, moduleBytes)
 	if err != nil {
-		_ = runtime.Close(ctx)
-		return nil, err
+		return nil, errors.Join(err, runtime.Close(ctx))
 	}
 	function := module.ExportedFunction("grid_service")
 	if function == nil {
-		return nil, fmt.Errorf("generated service WebAssembly lacks grid_service")
+		return nil, errors.Join(
+			fmt.Errorf("generated service WebAssembly lacks grid_service"),
+			runtime.Close(ctx),
+		)
 	}
 	return &wasmServiceTarget{runtime: runtime, module: module, function: function, behavior: behavior}, nil
 }

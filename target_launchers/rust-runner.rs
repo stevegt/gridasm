@@ -306,5 +306,10 @@ fn main() {
         Ok(_) => execute(&input),
         Err(error) => launcher_error("read-request", &error.to_string()),
     };
-    let _ = std::io::stdout().write_all(&output);
+    // A truncated response is a launcher failure, so make the broken protocol
+    // write visible to the supervising node and return a failing process status.
+    if let Err(error) = std::io::stdout().write_all(&output) {
+        eprintln!("write response: {error}");
+        std::process::exit(1);
+    }
 }

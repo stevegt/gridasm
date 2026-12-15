@@ -9,7 +9,7 @@ import (
 	"github.com/fxamacker/cbor/v2"
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 func validNodeSourceClass(value NodeSourceClass) bool {
@@ -145,7 +145,10 @@ func PutNodeArtifact(ctx context.Context, store Store, value NodeArtifact) (Node
 	if _, err := LoadNodeSourceMap(ctx, store, value.SourceMap); err != nil {
 		return NodeArtifact{}, err
 	}
-	slots := encodeDefinedCIDSlots(nodeArtifactFields(value))
+	slots, err := encodeDefinedCIDSlots(nodeArtifactFields(value))
+	if err != nil {
+		return NodeArtifact{}, err
+	}
 	value.CID, err = putGrid(ctx, store, protocols.Artifact, slots...)
 	return value, err
 }
@@ -204,11 +207,14 @@ func PutNodeBuildReceipt(ctx context.Context, store Store, value NodeBuildReceip
 		return NodeBuildReceipt{}, err
 	}
 	value = receiptFromNodeArtifact(artifact)
-	slots := encodeDefinedCIDSlots([]cid.Cid{
+	slots, err := encodeDefinedCIDSlots([]cid.Cid{
 		value.Artifact, value.Program, value.ISA, value.Subject, value.Implementation, value.Libgrid, value.Compiler,
 		value.Backend, value.Target, value.PrimitiveABI, value.Source, value.SourceMap,
 		value.Executable, value.Conformance,
 	})
+	if err != nil {
+		return NodeBuildReceipt{}, err
+	}
 	value.CID, err = putGrid(ctx, store, protocols.Receipt, slots...)
 	return value, err
 }
@@ -272,12 +278,16 @@ func nodeArtifactDependencies(value NodeArtifact) []cid.Cid {
 	}
 }
 
-func encodeDefinedCIDSlots(values []cid.Cid) [][]byte {
+func encodeDefinedCIDSlots(values []cid.Cid) ([][]byte, error) {
 	result := make([][]byte, len(values))
 	for index, value := range values {
-		result[index], _ = gridwire.EncodeCID(value)
+		var err error
+		result[index], err = gridwire.EncodeCID(value)
+		if err != nil {
+			return nil, err
+		}
 	}
-	return result
+	return result, nil
 }
 
 func receiptFromNodeArtifact(value NodeArtifact) NodeBuildReceipt {

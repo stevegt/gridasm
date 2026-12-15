@@ -15,8 +15,8 @@ import (
 	car "github.com/ipld/go-car/v2"
 	"github.com/ipld/go-car/v2/blockstore"
 
-	internalcas "github.com/promisegrid/gridspec/cas"
-	"github.com/promisegrid/gridspec/gridwire"
+	internalcas "github.com/stevegt/gridasm/cas"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 var assemblyCARProvisionalRoot = []byte("specdot:assembly-car-provisional-root:v1")
@@ -45,8 +45,7 @@ func WriteAssemblyCARv2(ctx context.Context, source Store, result AssemblyResult
 		return fmt.Errorf("create CARv2: %w", err)
 	}
 	if err := file.Chmod(0o600); err != nil {
-		_ = file.Close()
-		return err
+		return errors.Join(err, file.Close())
 	}
 	if err := file.Close(); err != nil {
 		return err
@@ -230,8 +229,10 @@ func inspectAssemblyCAR(ctx context.Context, path string) (roots []cid.Cid, resu
 		return nil, nil, err
 	}
 	if reader.Version != 2 || !reader.Header.HasIndex() {
-		_ = reader.Close()
-		return nil, nil, fmt.Errorf("transport must be CARv2 with an embedded index")
+		return nil, nil, errors.Join(
+			fmt.Errorf("transport must be CARv2 with an embedded index"),
+			reader.Close(),
+		)
 	}
 	var rootsErr error
 	roots, rootsErr = reader.Roots()
@@ -246,20 +247,24 @@ func inspectAssemblyCAR(ctx context.Context, path string) (roots []cid.Cid, resu
 	if err != nil {
 		return nil, nil, err
 	}
+	// Keep one cleanup path for every early payload-validation return. The
+	// successful scan closes eagerly before the independent index inspection.
+	defer func() {
+		if payload != nil {
+			resultErr = errors.Join(resultErr, payload.Close())
+		}
+	}()
 	blockReader, err := car.NewBlockReader(payload, options...)
 	if err != nil {
-		_ = payload.Close()
 		return nil, nil, err
 	}
 	if blockReader.Version != 2 || !equalCIDs(blockReader.Roots, roots) {
-		_ = payload.Close()
 		return nil, nil, fmt.Errorf("CARv2 payload roots differ from container roots")
 	}
 	byCID := make(map[string]AssemblyBlock)
 	presentRoots := make(map[string]bool, len(roots))
 	for {
 		if err := ctx.Err(); err != nil {
-			_ = payload.Close()
 			return nil, nil, err
 		}
 		block, err := blockReader.Next()
@@ -267,17 +272,14 @@ func inspectAssemblyCAR(ctx context.Context, path string) (roots []cid.Cid, resu
 			break
 		}
 		if err != nil {
-			_ = payload.Close()
 			return nil, nil, err
 		}
 		blockCID := block.Cid()
 		data := append([]byte(nil), block.RawData()...)
 		if len(data) > maxMachineBlockBytes {
-			_ = payload.Close()
 			return nil, nil, fmt.Errorf("block %s exceeds 64 MiB", blockCID)
 		}
 		if _, duplicate := byCID[blockCID.KeyString()]; duplicate {
-			_ = payload.Close()
 			return nil, nil, fmt.Errorf("CARv2 payload repeats block %s", blockCID)
 		}
 		entry := AssemblyBlock{CID: blockCID, Data: data}
@@ -292,6 +294,7 @@ func inspectAssemblyCAR(ctx context.Context, path string) (roots []cid.Cid, resu
 	if err := payload.Close(); err != nil {
 		return nil, nil, err
 	}
+	payload = nil
 	for _, root := range roots {
 		if !presentRoots[root.KeyString()] {
 			return nil, nil, fmt.Errorf("CARv2 root block %s is absent", root)

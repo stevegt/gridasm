@@ -1,4 +1,4 @@
-// Package cas defines GridSpec's exact CID-addressed block boundary.
+// Package cas defines Gridasm's exact CID-addressed block boundary.
 package cas
 
 import (

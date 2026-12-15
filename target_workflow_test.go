@@ -11,8 +11,8 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/cas"
-	"github.com/promisegrid/gridspec/x/grid-machine-language/targetwire"
+	"github.com/stevegt/gridasm/cas"
+	"github.com/stevegt/gridasm/targetwire"
 )
 
 type countedTargetReducer struct {
@@ -193,7 +193,12 @@ func prepareGeneratedWorkflowFixture(t *testing.T, ctx context.Context, launchLo
 			t.Fatal(err)
 		}
 		launchArtifact := build.Artifact
-		if launchLocalTargets && selection.backend.Equals(targets.WAT) {
+		// WAT is compiler source, not a deployable implementation. Local reducer
+		// execution and the explicit container-conformance run therefore receive an
+		// assembled module artifact. Ordinary fixture callers keep the source
+		// artifact and remain independent of Docker and the WAT assembler image.
+		if selection.backend.Equals(targets.WAT) &&
+			(launchLocalTargets || os.Getenv("GRID_GENERATED_AGENT_CONTAINER_IMAGE") != "") {
 			image := os.Getenv("GRID_WAT_ASSEMBLER_IMAGE")
 			if image == "" {
 				t.Fatal("GRID_WAT_ASSEMBLER_IMAGE is required to launch the WAT workflow target")
@@ -220,7 +225,7 @@ func prepareGeneratedWorkflowFixture(t *testing.T, ctx context.Context, launchLo
 			}
 			reducers[name] = &countedTargetReducer{target: launched}
 		}
-		artifacts[name] = build.Artifact
+		artifacts[name] = launchArtifact
 		targetClosure = append(targetClosure, build.Required...)
 		for _, block := range build.Blocks {
 			targetClosure = append(targetClosure, block.CID)

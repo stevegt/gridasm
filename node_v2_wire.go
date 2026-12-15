@@ -9,7 +9,7 @@ import (
 	"github.com/fxamacker/cbor/v2"
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 // PutNodeCompilationPlan stores the checked boundary between compiler inputs
@@ -32,13 +32,20 @@ func PutNodeCompilationPlan(ctx context.Context, store Store, plan NodeCompilati
 	if err != nil {
 		return NodeCompilationPlan{}, err
 	}
-	slots := encodeDefinedCIDSlots([]cid.Cid{
+	slots, err := encodeDefinedCIDSlots([]cid.Cid{
 		plan.Program, plan.ISA, plan.Subject, plan.Implementation, plan.Libgrid,
 	})
+	if err != nil {
+		return NodeCompilationPlan{}, err
+	}
 	slots = append(slots, mode)
-	slots = append(slots, encodeDefinedCIDSlots([]cid.Cid{
+	fields, err := encodeDefinedCIDSlots([]cid.Cid{
 		plan.Compiler, plan.Backend, plan.Target, plan.PrimitiveABI, plan.Toolchain,
-	})...)
+	})
+	if err != nil {
+		return NodeCompilationPlan{}, err
+	}
+	slots = append(slots, fields...)
 	plan.CID, err = putGrid(ctx, store, protocols.Plan, slots...)
 	return plan, err
 }
@@ -307,7 +314,11 @@ func PutNodeArtifactV2(ctx context.Context, store Store, artifact NodeArtifactV2
 			return NodeArtifactV2{}, err
 		}
 	}
-	artifact.CID, err = putGrid(ctx, store, protocols.Artifact, encodeDefinedCIDSlots(nodeArtifactV2Fields(artifact))...)
+	slots, err := encodeDefinedCIDSlots(nodeArtifactV2Fields(artifact))
+	if err != nil {
+		return NodeArtifactV2{}, err
+	}
+	artifact.CID, err = putGrid(ctx, store, protocols.Artifact, slots...)
 	return artifact, err
 }
 
@@ -384,7 +395,11 @@ func PutNodeBuildReceiptV2(ctx context.Context, store Store, artifactCID cid.Cid
 		return NodeBuildReceiptV2{}, err
 	}
 	receipt := nodeReceiptV2FromArtifact(artifact)
-	receipt.CID, err = putGrid(ctx, store, protocols.Receipt, encodeDefinedCIDSlots(nodeReceiptV2Fields(receipt))...)
+	slots, err := encodeDefinedCIDSlots(nodeReceiptV2Fields(receipt))
+	if err != nil {
+		return NodeBuildReceiptV2{}, err
+	}
+	receipt.CID, err = putGrid(ctx, store, protocols.Receipt, slots...)
 	return receipt, err
 }
 

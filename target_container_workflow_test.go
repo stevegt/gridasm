@@ -17,7 +17,7 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/x/grid-machine-language/targetwire"
+	"github.com/stevegt/gridasm/targetwire"
 )
 
 type fileCountTargetReducer struct {
@@ -119,7 +119,7 @@ func startGeneratedTargetAgentContainer(
 			t.Fatal(err)
 		}
 	}
-	containerName := fmt.Sprintf("gridspec-generated-%s-%d", role, serial)
+	containerName := fmt.Sprintf("gridasm-generated-%s-%d", role, serial)
 	arguments := []string{
 		"run", "--rm", "--name", containerName,
 		"--network", "host", "--shm-size", "256m",
@@ -153,7 +153,7 @@ func startGeneratedTargetAgentContainer(
 	process := &daemonProcess{
 		command: command, wait: wait, output: output, containerName: containerName,
 	}
-	t.Cleanup(func() { process.stop() })
+	t.Cleanup(func() { process.stop(t) })
 	deadline := time.Now().Add(3 * time.Minute)
 	for time.Now().Before(deadline) {
 		if data, err := os.ReadFile(ready); err == nil {
@@ -167,7 +167,7 @@ func startGeneratedTargetAgentContainer(
 		}
 		time.Sleep(25 * time.Millisecond)
 	}
-	process.stop()
+	process.stop(t)
 	t.Fatalf("generated target agent %s did not become ready\n%s", role, output.String())
 	return nil
 }

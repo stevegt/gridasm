@@ -112,8 +112,8 @@ Any repeated outside action changes a ledger count and fails verification.
 Choose a new or empty private directory outside the repository:
 
 ```sh
-mkdir -m 700 /tmp/gridspec-heterogeneous-retained
-GRID_AUTONOMOUS_FIXTURE_DIR=/tmp/gridspec-heterogeneous-retained \
+mkdir -m 700 /tmp/gridasm-heterogeneous-retained
+GRID_AUTONOMOUS_FIXTURE_DIR=/tmp/gridasm-heterogeneous-retained \
     ./scripts/test-autonomous-heterogeneous-agents
 ```
 

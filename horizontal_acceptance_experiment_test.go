@@ -19,8 +19,8 @@ import (
 // and initial frontier. None is inferred from untrusted incoming evidence.
 // It shares the native directory lock but NOT the v2 accepted-head pointer.
 type horizontalJournal struct {
-	h horizontalFixture
-	store *DirectoryStore
+	h                          horizontalFixture
+	store                      *DirectoryStore
 	owner, definition, initial cid.Cid
 }
 
@@ -69,7 +69,7 @@ func (j horizontalJournal) replay(head cid.Cid) (cid.Cid, error) {
 	if !head.Defined() {
 		return j.initial, nil
 	}
-	type entry struct { before, observation, after cid.Cid }
+	type entry struct{ before, observation, after cid.Cid }
 	var chain []entry
 	for current := head; current.Defined(); {
 		if len(chain) == 2 {
@@ -83,7 +83,7 @@ func (j horizontalJournal) replay(head cid.Cid) (cid.Cid, error) {
 		current = previous
 	}
 	frontier := j.initial
-	for i := len(chain)-1; i >= 0; i-- {
+	for i := len(chain) - 1; i >= 0; i-- {
 		e := chain[i]
 		if !e.before.Equals(frontier) {
 			return cid.Undef, fmt.Errorf("acceptance does not extend its predecessor frontier")
@@ -118,12 +118,12 @@ var errHorizontalStale = errors.New("horizontal accepted head changed")
 // local history and advances only that local pointer. A losing concurrent
 // candidate cannot overwrite the winner. Blocks already persisted are
 // immutable even when a proposal loses.
-func (j horizontalJournal) commit(expected, candidate cid.Cid) error {
+func (j horizontalJournal) commit(expected, candidate cid.Cid) (resultErr error) {
 	unlock, err := j.store.lockAcceptedHead()
 	if err != nil {
 		return err
 	}
-	defer func() { _ = unlock() }()
+	defer func() { resultErr = errors.Join(resultErr, unlock()) }()
 	current, err := j.read()
 	if err != nil {
 		return err
@@ -145,12 +145,24 @@ func (j horizontalJournal) commit(expected, candidate cid.Cid) error {
 	if err != nil {
 		return err
 	}
-	defer os.Remove(temp.Name())
-	defer temp.Close()
+	temporaryPath := temp.Name()
+	keep := false
+	// A failed commit must close and remove its private staging file. Joining
+	// cleanup errors keeps disk failures visible without hiding the primary error.
+	defer func() {
+		if err := temp.Close(); err != nil && !errors.Is(err, os.ErrClosed) {
+			resultErr = errors.Join(resultErr, err)
+		}
+		if !keep {
+			if err := os.Remove(temporaryPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+				resultErr = errors.Join(resultErr, err)
+			}
+		}
+	}()
 	if err := temp.Chmod(0o600); err != nil {
 		return err
 	}
-	if _, err := temp.WriteString(candidate.String()+"\n"); err != nil {
+	if _, err := temp.WriteString(candidate.String() + "\n"); err != nil {
 		return err
 	}
 	if err := temp.Sync(); err != nil {
@@ -159,9 +171,10 @@ func (j horizontalJournal) commit(expected, candidate cid.Cid) error {
 	if err := temp.Close(); err != nil {
 		return err
 	}
-	if err := os.Rename(temp.Name(), filepath.Join(j.store.root, "horizontal-head")); err != nil {
+	if err := os.Rename(temporaryPath, filepath.Join(j.store.root, "horizontal-head")); err != nil {
 		return err
 	}
+	keep = true
 	return syncDirectory(j.store.root)
 }
 
@@ -287,7 +300,10 @@ func TestHorizontalAtomicAcceptance(t *testing.T) {
 		t.Fatalf("rejected candidates changed head: %s %v", head, err)
 	}
 	// Distinct store handles use the same native advisory lock.
-	type outcome struct { head cid.Cid; err error }
+	type outcome struct {
+		head cid.Cid
+		err  error
+	}
 	results := make(chan outcome, 2)
 	start := make(chan struct{})
 	for _, next := range []cid.Cid{ca, cb} {

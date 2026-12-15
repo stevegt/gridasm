@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/ipfs/go-cid"
-	"github.com/promisegrid/gridspec/cas"
+	"github.com/stevegt/gridasm/cas"
 )
 
 // A bounded procurement trace oracle, not a host opcode switch for a

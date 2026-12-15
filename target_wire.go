@@ -9,8 +9,8 @@ import (
 	"github.com/fxamacker/cbor/v2"
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/cas"
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/cas"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 func putTargetSourceMap(ctx context.Context, store Store, protocols TargetProtocols, program, role cid.Cid, entries []TargetSourceMapEntry) (cid.Cid, error) {
@@ -215,13 +215,16 @@ func putTargetBuildReceipt(ctx context.Context, store Store, protocols TargetPro
 		value.Artifact, value.Source, value.SourceMap, value.Conformance,
 	}
 	slots := make([][]byte, len(fields))
+	var err error
 	for index, field := range fields {
 		if !field.Defined() {
 			return TargetBuildReceipt{}, fmt.Errorf("complete target build receipt is required")
 		}
-		slots[index], _ = gridwire.EncodeCID(field)
+		slots[index], err = gridwire.EncodeCID(field)
+		if err != nil {
+			return TargetBuildReceipt{}, err
+		}
 	}
-	var err error
 	value.CID, err = putGrid(ctx, store, protocols.Receipt, slots...)
 	return value, err
 }

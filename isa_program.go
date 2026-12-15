@@ -8,7 +8,7 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 // AssembleISAProgram materializes one predecessor-linked program targeting an
@@ -130,7 +130,10 @@ func AssembleISAProgram(ctx context.Context, store Store, assembly ISAAssembly) 
 	for _, opcodeCID := range opcodeSet {
 		opcodes = append(opcodes, opcodeCID)
 	}
-	opcodes, _ = canonicalCIDs(opcodes)
+	opcodes, err = canonicalCIDs(opcodes)
+	if err != nil {
+		return ISAImage{}, err
+	}
 	descriptor := isaProgramDescriptor{
 		ISA: assembly.ISA, Head: instructionCIDs[len(instructionCIDs)-1],
 		Entry: instructionCIDs[assembly.Entry], Control: controlCID,

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -17,7 +18,7 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/cas"
+	"github.com/stevegt/gridasm/cas"
 )
 
 var daemonProcessSerial atomic.Uint64
@@ -99,7 +100,7 @@ func startDaemonProcess(t *testing.T, store *DirectoryStore, keyPath string, wor
 			command.Env = append(command.Env, "GRID_AGENT_DAEMON_CRASH_AFTER_ACCEPT=1")
 		}
 	} else {
-		containerName = fmt.Sprintf("gridspec-agent-%s-%d", role, serial)
+		containerName = fmt.Sprintf("gridasm-agent-%s-%d", role, serial)
 		arguments := []string{
 			"run", "--rm", "--name", containerName, "--network", "host",
 			"--user", fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()),
@@ -123,7 +124,7 @@ func startDaemonProcess(t *testing.T, store *DirectoryStore, keyPath string, wor
 	wait := make(chan error, 1)
 	go func() { wait <- command.Wait() }()
 	process := &daemonProcess{command: command, wait: wait, output: output, containerName: containerName}
-	t.Cleanup(func() { process.stop() })
+	t.Cleanup(func() { process.stop(t) })
 	deadline := time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
 		if data, err := os.ReadFile(ready); err == nil {
@@ -137,19 +138,24 @@ func startDaemonProcess(t *testing.T, store *DirectoryStore, keyPath string, wor
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	process.stop()
+	process.stop(t)
 	t.Fatalf("daemon %s did not become ready\n%s", role, output.String())
 	return nil
 }
 
-func (process *daemonProcess) stop() {
+func (process *daemonProcess) stop(t *testing.T) {
+	t.Helper()
 	if process == nil || process.command == nil || process.command.Process == nil {
 		return
 	}
 	if process.containerName != "" {
-		_ = exec.Command("docker", "rm", "-f", process.containerName).Run()
+		if output, err := exec.Command("docker", "rm", "-f", process.containerName).CombinedOutput(); err != nil {
+			t.Logf("remove daemon container: %v: %s", err, output)
+		}
 	} else {
-		_ = process.command.Process.Kill()
+		if err := process.command.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
+			t.Logf("stop daemon process: %v", err)
+		}
 	}
 	select {
 	case <-process.wait:
@@ -318,7 +324,7 @@ func TestOrderWorkflowAcrossNetworkedAgentDaemons(t *testing.T) {
 		if err != nil || !headBefore.Equals(response.Result.Acceptance) {
 			t.Fatalf("%s accepted head = %s, response = %s: %v", currentRole, headBefore, response.Result.Acceptance, err)
 		}
-		processes[currentRole].stop()
+		processes[currentRole].stop(t)
 		processes[currentRole] = startDaemonProcess(t, stores[currentRole], keyPaths[currentRole], workflow, run.CID, currentRole, false, testRoot)
 		restarted[currentRole]++
 		headAfter, err := stores[currentRole].ReadAcceptedHead(ctx)
@@ -354,7 +360,7 @@ func TestOrderWorkflowAcrossNetworkedAgentDaemons(t *testing.T) {
 				t.Fatal(err)
 			}
 			if nextRole == "accounting" && !unavailabilityChecked {
-				processes[nextRole].stop()
+				processes[nextRole].stop(t)
 				attempt, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
 				_, sendErr := outboxes[currentRole].Send(attempt, id, processes[nextRole].address)
 				cancel()
@@ -380,7 +386,7 @@ func TestOrderWorkflowAcrossNetworkedAgentDaemons(t *testing.T) {
 				if pendingErr != nil || len(pending) != 1 || pending[0] != id {
 					t.Fatalf("crashed delivery was not retained: %v %v", pending, pendingErr)
 				}
-				processes[nextRole].stop()
+				processes[nextRole].stop(t)
 				processes[nextRole] = startDaemonProcess(t, stores[nextRole], keyPaths[nextRole], workflow, run.CID, nextRole, false, testRoot)
 				attempt, cancel = context.WithTimeout(ctx, 20*time.Second)
 				nextResponse, sendErr = outboxes[currentRole].Send(attempt, id, processes[nextRole].address)

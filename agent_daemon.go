@@ -16,7 +16,7 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 // AgentDaemon exposes one role-bound AgentRunner over a socket. Transport

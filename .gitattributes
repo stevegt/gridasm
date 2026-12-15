@@ -1,5 +1,2 @@
-protocols/authored-transaction-event-v1.md whitespace=-blank-at-eof
-protocols/entity-v1.md whitespace=-blank-at-eof
-protocols/state-v1.md whitespace=-blank-at-eof
-protocols/transaction-event-v1.md whitespace=-blank-at-eof
-protocols/transaction-language-v1.md whitespace=-blank-at-eof
+# The extracted Gridasm tree uses Git's default whitespace rules. Historical
+# GridSpec transaction-protocol exceptions were not carried into this module.

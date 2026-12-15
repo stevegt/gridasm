@@ -3,6 +3,7 @@ name: Causal microsequencer baseline
 on:
   push:
     branches:
+      - main
       - experiment/causal-microsequencer
 
 permissions:
@@ -31,35 +32,35 @@ jobs:
           free -h
           df -h .
       - name: Run focused plural ISA reference executor checks
-        run: go test ./x/grid-machine-language -run '^TestPluralExactISAReferenceExecutor$' -count=1 -v
+        run: go test . -run '^TestPluralExactISAReferenceExecutor$' -count=1 -v
       - name: Run distinct stack and register ISA checks
-        run: go test ./x/grid-machine-language -run '^TestStackAndRegisterISAReferenceExecutor$' -count=1 -v
+        run: go test . -run '^TestStackAndRegisterISAReferenceExecutor$' -count=1 -v
       - name: Run durable manufacturing ISA checks
-        run: go test ./x/grid-machine-language -run '^TestManufacturingISAReferenceExecutor$' -count=1 -v
+        run: go test . -run '^TestManufacturingISAReferenceExecutor$' -count=1 -v
       - name: Run horizontal microinstruction frontier checks
-        run: go test ./x/grid-machine-language -run '^TestHorizontalMicroinstructionFrontier$' -count=1 -v
+        run: go test . -run '^TestHorizontalMicroinstructionFrontier$' -count=1 -v
       - name: Run atomic horizontal acceptance checks
-        run: go test ./x/grid-machine-language -run '^TestHorizontalAtomicAcceptance$' -count=1 -v
+        run: go test . -run '^TestHorizontalAtomicAcceptance$' -count=1 -v
       - name: Run application-selected crypto policy checks
-        run: go test ./x/grid-machine-language -run '^TestApplicationSelectedCryptoPolicy$' -count=1 -v
+        run: go test . -run '^TestApplicationSelectedCryptoPolicy$' -count=1 -v
       - name: Run bounded promise lifecycle checks
-        run: go test ./x/grid-machine-language -run '^TestPromiseLifecycleTrace$' -count=1 -v
+        run: go test . -run '^TestPromiseLifecycleTrace$' -count=1 -v
       - name: Run causal dependency graph checks
-        run: go test ./x/grid-machine-language -run '^TestCausalDependencyGraph$' -count=1 -v
+        run: go test . -run '^TestCausalDependencyGraph$' -count=1 -v
       - name: Run signed causal acceptance and recoverable outbox checks
-        run: go test ./x/grid-machine-language -run '^TestCausalAcceptedOutbox$' -count=1 -v
+        run: go test . -run '^TestCausalAcceptedOutbox$' -count=1 -v
       - name: Run dynamic continuation expansion checks
-        run: go test ./x/grid-machine-language -run '^TestDynamicContinuationExpansion$' -count=1 -v
+        run: go test . -run '^TestDynamicContinuationExpansion$' -count=1 -v
       - name: Run complete continuation description checks
-        run: go test ./x/grid-machine-language -run '^TestCompleteContinuationDescriptions$' -count=1 -v
+        run: go test . -run '^TestCompleteContinuationDescriptions$' -count=1 -v
       - name: Run durable continuation description checks
-        run: go test ./x/grid-machine-language -run '^TestDurableContinuationDescriptions$' -count=1 -v
+        run: go test . -run '^TestDurableContinuationDescriptions$' -count=1 -v
       - name: Run durable dynamic fork and join checks
-        run: go test ./x/grid-machine-language -run '^TestDurableDynamicForkJoin$' -count=1 -v
+        run: go test . -run '^TestDurableDynamicForkJoin$' -count=1 -v
       - name: Run independent operation and continuation checks
-        run: go test ./x/grid-machine-language -run '^TestIndependentOperationAndContinuation$' -count=1 -v
+        run: go test . -run '^TestIndependentOperationAndContinuation$' -count=1 -v
       - name: Run finite microstep primitive checks
-        run: go test ./x/grid-machine-language -run '^TestFiniteMicrostepBasis$' -count=1 -v
+        run: go test . -run '^TestFiniteMicrostepBasis$' -count=1 -v
       - name: Run repository-wide Go tests
         run: go test ./...
       - name: Run repository-wide Go vet
@@ -69,17 +70,17 @@ jobs:
         env:
           GRID_AUTONOMOUS_MODE: go-nodes-go-reducers
       - name: Run autonomous plural ISA reference nodes on Docker network
-        run: go test ./x/grid-machine-language -run '^TestAutonomousPluralISAReferenceNodes$' -count=1 -v -timeout=5m
+        run: go test . -run '^TestAutonomousPluralISAReferenceNodes$' -count=1 -v -timeout=5m
         env:
-          GRID_PLURAL_ISA_CONTAINER_IMAGE: gridspec-autonomous-nodes:test
+          GRID_PLURAL_ISA_CONTAINER_IMAGE: gridasm-autonomous-nodes:test
       - name: Run concurrent horizontal network checks
-        run: go test ./x/grid-machine-language -run '^TestHorizontalConcurrentNetwork$' -count=1 -v -timeout=5m
+        run: go test . -run '^TestHorizontalConcurrentNetwork$' -count=1 -v -timeout=5m
         env:
-          GRID_HORIZONTAL_CONTAINER_IMAGE: gridspec-autonomous-nodes:test
+          GRID_HORIZONTAL_CONTAINER_IMAGE: gridasm-autonomous-nodes:test
       - name: Run causal outbox and provider restart network checks
-        run: go test ./x/grid-machine-language -run '^TestCausalRestartNetwork$' -count=1 -v -timeout=5m
+        run: go test . -run '^TestCausalRestartNetwork$' -count=1 -v -timeout=5m
         env:
-          GRID_CAUSAL_RESTART_IMAGE: gridspec-autonomous-nodes:test
+          GRID_CAUSAL_RESTART_IMAGE: gridasm-autonomous-nodes:test
       # The original spec-language CLI requires an initialized, signed
       # project outside the source checkout. Owner approved excluding its
       # semantic vet and conform commands from this VM experiment.

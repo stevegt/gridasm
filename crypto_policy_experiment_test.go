@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/ipfs/go-cid"
-	"github.com/promisegrid/gridspec/cas"
+	"github.com/stevegt/gridasm/cas"
 )
 
 // Experimental adapter identity describes a selected fixture adapter, not

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 // TestTargetStepV1WITComponent packages one generated core application with
@@ -41,7 +41,7 @@ func TestTargetStepV1WITComponent(t *testing.T) {
 		t.Fatal(err)
 	}
 	runTargetStepV1ComponentTool(t, image, repository, fixture.root, "wasm-tools",
-		"component", "embed", "/src/x/grid-machine-language/generated/target-step-v1.wit",
+		"component", "embed", "/src/generated/target-step-v1.wit",
 		"--world", "target-step-v1-adapter", "/fixture/component/application.core.wasm",
 		"-o", "/fixture/component/application.embedded.wasm")
 	runTargetStepV1ComponentTool(t, image, repository, fixture.root, "wasm-tools",

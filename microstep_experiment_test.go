@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/ipfs/go-cid"
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 //go:embed microstep-experiment-profile.md

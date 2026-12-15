@@ -10,8 +10,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/promisegrid/gridspec/cas"
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/cas"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 const isaVectorPath = "testdata/conformance-v2.json"

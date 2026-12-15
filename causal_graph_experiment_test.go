@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/ipfs/go-cid"
-	"github.com/promisegrid/gridspec/cas"
+	"github.com/stevegt/gridasm/cas"
 )
 
 // A bounded, test-only DAG sequencer. The graph and selected prior
