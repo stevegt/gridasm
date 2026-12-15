@@ -9,8 +9,8 @@ import (
 	"github.com/fxamacker/cbor/v2"
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/gridwire"
-	gridmachine "github.com/promisegrid/gridspec/x/grid-machine-language"
+	gridmachine "github.com/stevegt/gridasm"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 func rewriteReferenceWire(value RewriteReference) (any, error) {
@@ -211,7 +211,10 @@ func PutRewritePattern(ctx context.Context, store Store, value RewritePattern) (
 	}
 	guardWire := make([]any, len(value.Guards))
 	for index, guard := range value.Guards {
-		guardWire[index], _, _ = rewriteGuardWire(guard)
+		guardWire[index], _, err = rewriteGuardWire(guard)
+		if err != nil {
+			return cid.Undef, irError(ErrorInvalidDescriptor, cid.Undef, "rewrite-pattern.guards", "guard %d: %v", index, err)
+		}
 	}
 	replacementWire := make([]any, len(value.Replacements))
 	for index, replacement := range value.Replacements {
@@ -228,7 +231,10 @@ func PutRewritePattern(ctx context.Context, store Store, value RewritePattern) (
 		}
 		attributeWire := make([]any, len(attributes))
 		for attributeIndex, attribute := range attributes {
-			attributeWire[attributeIndex], _ = rewriteAttributeWire(attribute)
+			attributeWire[attributeIndex], err = rewriteAttributeWire(attribute)
+			if err != nil {
+				return cid.Undef, irError(ErrorInvalidDescriptor, cid.Undef, "rewrite-pattern.replacements", "replacement %d attribute %d: %v", index, attributeIndex, err)
+			}
 		}
 		replacementWire[index] = []any{gridwire.TagCID(replacement.Definition), operands, attributeWire}
 	}
@@ -236,11 +242,26 @@ func PutRewritePattern(ctx context.Context, store Store, value RewritePattern) (
 	if err != nil {
 		return cid.Undef, irError(ErrorInvalidDescriptor, cid.Undef, "rewrite-pattern.exports", "%v", err)
 	}
-	profile, _ := gridwire.EncodeCID(value.Profile)
-	match, _ := gridwire.EncodeCID(value.Match)
-	guards, _ := slot(guardWire)
-	replacements, _ := slot(replacementWire)
-	exportSlot, _ := slot(exports)
+	profile, err := gridwire.EncodeCID(value.Profile)
+	if err != nil {
+		return cid.Undef, err
+	}
+	match, err := gridwire.EncodeCID(value.Match)
+	if err != nil {
+		return cid.Undef, err
+	}
+	guards, err := slot(guardWire)
+	if err != nil {
+		return cid.Undef, err
+	}
+	replacements, err := slot(replacementWire)
+	if err != nil {
+		return cid.Undef, err
+	}
+	exportSlot, err := slot(exports)
+	if err != nil {
+		return cid.Undef, err
+	}
 	return putEnvelope(ctx, store, protocols.RewritePattern, profile, match, guards, replacements, exportSlot)
 }
 

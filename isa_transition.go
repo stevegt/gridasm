@@ -7,7 +7,7 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 // AgentTransition is one candidate append to one agent's local accepted

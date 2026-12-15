@@ -125,7 +125,7 @@ activation.
 | --- | --- | --- |
 | `scripts/test-rust-target-container` | One Rust reducer is generated, compiled, and exercised in one container. | It does not run the six-role workflow. |
 | `scripts/test-agent-containers` | Six generic agent daemons coordinate over containers, including restart and delivery behavior. | Those agents use the reference interpreter, not all generated targets. |
-| `GRID_TARGET_WORKFLOW_TEST=1 go test ./x/grid-machine-language -run '^TestOrderWorkflowThroughGeneratedTargets$'` | All six generated targets produce the same history as the interpreter on the host. | It does not place each role and target in its own container. |
+| `GRID_TARGET_WORKFLOW_TEST=1 go test . -run '^TestOrderWorkflowThroughGeneratedTargets$'` | All six generated targets produce the same history as the interpreter on the host. | It does not place each role and target in its own container. |
 | `scripts/test-generated-target-agent-containers` | A host drives one workflow through all six containerized generated reducers and compares it with the reference history. | It does not prove autonomous routing, service invocation, persistence, or recovery inside the containers. |
 
 None of these procedures proves an autonomous heterogeneous deployment. That
@@ -137,7 +137,7 @@ queues, and recover without host-authored workflow traffic.
 The script builds
 `Dockerfile.generated-target-agents-test`, then runs
 `TestContainerizedGeneratedReducerConformance`. Containers use unique
-names beginning with `gridspec-generated-` and are registered for cleanup even
+names beginning with `gridasm-generated-` and are registered for cleanup even
 when an assertion fails.
 
 The two base images are pinned by digest. Debian package versions are obtained

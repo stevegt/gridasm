@@ -7,8 +7,8 @@ import (
 	"github.com/fxamacker/cbor/v2"
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/gridwire"
-	gridmachine "github.com/promisegrid/gridspec/x/grid-machine-language"
+	gridmachine "github.com/stevegt/gridasm"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 func slot(value any) ([]byte, error) { return gridwire.Encode(value) }
@@ -575,11 +575,17 @@ func PutReceipt(ctx context.Context, store Store, value Receipt) (cid.Cid, error
 			return cid.Undef, irError(ErrorInvalidDescriptor, cid.Undef, "receipt", "link %d is undefined", index)
 		}
 	}
-	profile, _ := gridwire.EncodeCID(value.Profile)
+	profile, err := gridwire.EncodeCID(value.Profile)
+	if err != nil {
+		return cid.Undef, err
+	}
 	slots := make([][]byte, len(links)+1)
 	slots[0] = profile
 	for index, link := range links {
-		slots[index+1], _ = gridwire.EncodeCID(link)
+		slots[index+1], err = gridwire.EncodeCID(link)
+		if err != nil {
+			return cid.Undef, err
+		}
 	}
 	return putEnvelope(ctx, store, protocols.Receipt, slots...)
 }

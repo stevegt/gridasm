@@ -5,7 +5,7 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	gridmachine "github.com/promisegrid/gridspec/x/grid-machine-language"
+	gridmachine "github.com/stevegt/gridasm"
 )
 
 const (

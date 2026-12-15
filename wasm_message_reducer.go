@@ -8,8 +8,8 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/gridwire"
-	"github.com/promisegrid/gridspec/x/grid-machine-language/targetwire"
+	"github.com/stevegt/gridasm/gridwire"
+	"github.com/stevegt/gridasm/targetwire"
 )
 
 const (

@@ -9,8 +9,8 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/cas"
-	gridmachine "github.com/promisegrid/gridspec/x/grid-machine-language"
+	gridmachine "github.com/stevegt/gridasm"
+	"github.com/stevegt/gridasm/cas"
 )
 
 type targetSelection struct {
@@ -28,8 +28,14 @@ func main() {
 	wat2wasm := flag.String("wat2wasm", "wat2wasm", "pinned wat2wasm 1.0.32 command used for wasm32")
 	wat2wasmImage := flag.String("wat2wasm-image", "", "optional pinned container image used instead of local wat2wasm")
 	flag.Usage = func() {
-		fmt.Fprintf(flag.CommandLine.Output(), "Usage: grid-target -out DIR [-role ROLE] [-target TARGET]\n\n")
-		fmt.Fprintln(flag.CommandLine.Output(), "Exports retained role implementations of the checked-in order workflow.")
+		if _, err := fmt.Fprintf(flag.CommandLine.Output(), "Usage: grid-target -out DIR [-role ROLE] [-target TARGET]\n\n"); err != nil {
+			log.Printf("write usage: %v", err)
+			return
+		}
+		if _, err := fmt.Fprintln(flag.CommandLine.Output(), "Exports retained role implementations of the checked-in order workflow."); err != nil {
+			log.Printf("write usage: %v", err)
+			return
+		}
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -96,7 +102,9 @@ func main() {
 			}
 			path = module.ModulePath
 		}
-		fmt.Printf("%s\t%s\t%s\n", roleName, selection.name, path)
+		if _, err := fmt.Printf("%s\t%s\t%s\n", roleName, selection.name, path); err != nil {
+			log.Fatal(err)
+		}
 	}
 }
 

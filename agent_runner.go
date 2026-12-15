@@ -7,7 +7,7 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 // AgentRunner executes one bounded role region against one agent's isolated

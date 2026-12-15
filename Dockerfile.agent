@@ -4,7 +4,7 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -o /grid-agent-daemon ./x/grid-machine-language/cmd/grid-agent-daemon
+RUN CGO_ENABLED=0 go build -trimpath -o /grid-agent-daemon ./cmd/grid-agent-daemon
 
 FROM scratch
 COPY --from=build /grid-agent-daemon /grid-agent-daemon

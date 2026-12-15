@@ -1,5 +1,5 @@
 // Package gridwire implements the deterministic Grid-CBOR framing used by
-// GridSpec protocols. Protocol meaning remains in the calling package.
+// Gridasm protocols. Protocol meaning remains in the calling package.
 package gridwire
 
 import (

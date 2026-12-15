@@ -15,16 +15,19 @@ if ! command -v go >/dev/null 2>&1; then
 fi
 docker info >/dev/null
 
-image=${GRID_GENERATED_AGENT_CONTAINER_IMAGE:-gridspec-generated-target-agents:test}
-cache=${GRID_GENERATED_AGENT_GO_CACHE:-/tmp/gridspec-generated-target-agent-go-cache}
+image=${GRID_GENERATED_AGENT_CONTAINER_IMAGE:-gridasm-generated-target-agents:test}
+cache=${GRID_GENERATED_AGENT_GO_CACHE:-/tmp/gridasm-generated-target-agent-go-cache}
+wat_image=${GRID_WAT_ASSEMBLER_IMAGE:-gridasm-wat2wasm:1.0.32}
 
 printf '%s\n' 'REDUCER CONFORMANCE: six role containers, six generated targets, one host-driven workflow'
 printf 'image: %s\n' "$image"
-printf '%s\n' 'stage 1/2: build the current worktree into the all-target test image'
-docker build -f x/grid-machine-language/Dockerfile.generated-target-agents-test -t "$image" .
-printf '%s\n' 'stage 2/2: let the host route the workflow and compare generated reducers with the reference run'
-GOCACHE="$cache" GRID_GENERATED_AGENT_CONTAINER_IMAGE="$image" \
-    go test ./x/grid-machine-language \
+printf '%s\n' 'stage 1/3: build the pinned build-only WAT assembler image'
+docker build -f Dockerfile.wat2wasm -t "$wat_image" .
+printf '%s\n' 'stage 2/3: build the current worktree into the all-target test image'
+docker build -f Dockerfile.generated-target-agents-test -t "$image" .
+printf '%s\n' 'stage 3/3: let the host route the workflow and compare generated reducers with the reference run'
+GOCACHE="$cache" GRID_GENERATED_AGENT_CONTAINER_IMAGE="$image" GRID_WAT_ASSEMBLER_IMAGE="$wat_image" \
+    go test . \
         -run '^TestContainerizedGeneratedReducerConformance$' \
         -count=1 -v
 printf '%s\n' 'PASS: all six containerized reducers matched the host-driven reference workflow'

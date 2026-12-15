@@ -4,7 +4,7 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go test -c -trimpath -o /autonomous-node-test ./x/grid-machine-language
+RUN CGO_ENABLED=0 go test -c -trimpath -o /autonomous-node-test .
 
 FROM rust:1.91.1-bookworm@sha256:c1e5f19e773b7878c3f7a805dd00a495e747acbdc76fb2337a4ebf0418896b33
 

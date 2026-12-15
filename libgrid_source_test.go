@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/promisegrid/gridspec/cas"
+	"github.com/stevegt/gridasm/cas"
 )
 
 func TestMaintainedLibgridAndServicesCompileFromGridasm(t *testing.T) {

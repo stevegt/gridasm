@@ -6,7 +6,7 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/x/grid-machine-language/targetwire"
+	"github.com/stevegt/gridasm/targetwire"
 )
 
 // TargetReducer invokes one generated role implementation. Implementations
@@ -22,11 +22,16 @@ type launchedTargetExecutor struct {
 	step     string
 }
 
+// loadLaunchedTargetExecutor keeps the deployable implementation CID as the
+// caller-visible identity while unwrapping it to the source artifact used for
+// program, ISA, role, target, and program-counter checks. A WASM module is a
+// deployable implementation, but those projection fields belong to its WAT
+// source artifact.
 func loadLaunchedTargetExecutor(ctx context.Context, store Store, machine *ISAMachine, artifactCID cid.Cid, reducer TargetReducer) (*launchedTargetExecutor, error) {
 	if reducer == nil {
 		return nil, fmt.Errorf("target reducer is required")
 	}
-	artifact, err := LoadTargetArtifact(ctx, store, artifactCID)
+	artifact, err := ResolveRoleTargetArtifact(ctx, store, artifactCID)
 	if err != nil {
 		return nil, err
 	}

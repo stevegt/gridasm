@@ -7,8 +7,8 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/cas"
-	gridmachine "github.com/promisegrid/gridspec/x/grid-machine-language"
+	"github.com/stevegt/gridasm/cas"
+	gridmachine "github.com/stevegt/gridasm"
 )
 
 func canonicalBlocks(values []gridmachine.AssemblyBlock) []gridmachine.AssemblyBlock {

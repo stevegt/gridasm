@@ -15,7 +15,7 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/cas"
+	"github.com/stevegt/gridasm/cas"
 )
 
 type processAgentResult struct {

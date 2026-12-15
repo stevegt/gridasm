@@ -11,8 +11,8 @@ import (
 	"github.com/fxamacker/cbor/v2"
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/gridwire"
-	gridmachine "github.com/promisegrid/gridspec/x/grid-machine-language"
+	"github.com/stevegt/gridasm/gridwire"
+	gridmachine "github.com/stevegt/gridasm"
 )
 
 func readExact(ctx context.Context, store Store, blockCID cid.Cid) ([]byte, error) {

@@ -19,7 +19,7 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	gridmachine "github.com/promisegrid/gridspec/x/grid-machine-language"
+	gridmachine "github.com/stevegt/gridasm"
 )
 
 const (
@@ -345,8 +345,15 @@ func (node *runtime) serve(listener net.Listener) {
 }
 
 func (node *runtime) handleConnection(connection net.Conn) {
-	defer connection.Close()
-	_ = connection.SetDeadline(time.Now().Add(30 * time.Second))
+	defer func() {
+		if err := connection.Close(); err != nil {
+			fmt.Fprintf(os.Stderr, "close peer connection: %v\n", err)
+		}
+	}()
+	if err := connection.SetDeadline(time.Now().Add(30 * time.Second)); err != nil {
+		fmt.Fprintf(os.Stderr, "set inbound deadline: %v\n", err)
+		return
+	}
 	frame, err := gridmachine.ReadPeerFrame(connection, 0)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "read peer: %v\n", err)
@@ -755,8 +762,14 @@ func (node *runtime) sendRecord(route routeConfig, record outboxRecord) error {
 	if err != nil {
 		return err
 	}
-	defer connection.Close()
-	_ = connection.SetDeadline(time.Now().Add(30 * time.Second))
+	defer func() {
+		if err := connection.Close(); err != nil {
+			fmt.Fprintf(os.Stderr, "close peer connection: %v\n", err)
+		}
+	}()
+	if err := connection.SetDeadline(time.Now().Add(30 * time.Second)); err != nil {
+		return err
+	}
 	if _, err := io.Copy(connection, bytes.NewReader(record.Frame)); err != nil {
 		return err
 	}
@@ -837,12 +850,10 @@ func writeOnce(path string, data []byte) (bool, error) {
 		return false, err
 	}
 	if _, err := file.Write(data); err != nil {
-		_ = file.Close()
-		return false, err
+		return false, errors.Join(err, file.Close())
 	}
 	if err := file.Sync(); err != nil {
-		_ = file.Close()
-		return false, err
+		return false, errors.Join(err, file.Close())
 	}
 	if err := file.Close(); err != nil {
 		return false, err

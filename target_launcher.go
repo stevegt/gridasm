@@ -5,6 +5,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -19,7 +20,7 @@ import (
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
 
-	"github.com/promisegrid/gridspec/x/grid-machine-language/targetwire"
+	"github.com/stevegt/gridasm/targetwire"
 )
 
 //go:embed target_launchers/go-runner.go.txt
@@ -175,7 +176,7 @@ func buildGoTargetReducer(ctx context.Context, source []byte, directory string, 
 	files := map[string][]byte{
 		filepath.Join("gridrole", "role.go"):      source,
 		filepath.Join("cmd", "runner", "main.go"): goTargetRunnerSource,
-		"go.mod": []byte("module gridtarget.local\n\ngo 1.25.7\n\nrequire github.com/promisegrid/gridspec v0.0.0\n\nreplace github.com/promisegrid/gridspec => " + strconv.Quote(root) + "\n"),
+		"go.mod": []byte("module gridtarget.local\n\ngo 1.25.7\n\nrequire github.com/stevegt/gridasm v0.0.0\n\nreplace github.com/stevegt/gridasm => " + strconv.Quote(root) + "\n"),
 	}
 	for name, data := range files {
 		if err := writeExactLauncherFile(filepath.Join(directory, name), data); err != nil {
@@ -312,8 +313,7 @@ func writeExactLauncherFile(path string, data []byte) error {
 		return err
 	}
 	if _, err := file.Write(data); err != nil {
-		_ = file.Close()
-		return err
+		return errors.Join(err, file.Close())
 	}
 	return file.Close()
 }
@@ -438,14 +438,15 @@ func instantiateWASMTargetReducer(ctx context.Context, moduleBytes []byte) (Targ
 	runtime := wazero.NewRuntime(ctx)
 	compiled, err := runtime.CompileModule(ctx, moduleBytes)
 	if err != nil {
-		_ = runtime.Close(ctx)
-		return nil, fmt.Errorf("compile no-WASI module: %w", err)
+		return nil, errors.Join(fmt.Errorf("compile no-WASI module: %w", err), runtime.Close(ctx))
 	}
 	module, err := runtime.InstantiateModule(ctx, compiled, wazero.NewModuleConfig())
 	if err != nil {
-		_ = compiled.Close(ctx)
-		_ = runtime.Close(ctx)
-		return nil, fmt.Errorf("instantiate no-WASI module: %w", err)
+		return nil, errors.Join(
+			fmt.Errorf("instantiate no-WASI module: %w", err),
+			compiled.Close(ctx),
+			runtime.Close(ctx),
+		)
 	}
 	reducer := &wasmTargetReducer{
 		runtime: runtime, module: module,
@@ -453,8 +454,10 @@ func instantiateWASMTargetReducer(ctx context.Context, moduleBytes []byte) (Targ
 		capacity: module.ExportedFunction("grid_wire_capacity"), run: module.ExportedFunction("grid_run_request"),
 	}
 	if reducer.request == nil || reducer.response == nil || reducer.capacity == nil || reducer.run == nil || module.Memory() == nil {
-		_ = runtime.Close(ctx)
-		return nil, fmt.Errorf("no-WASI target lacks the required memory interface")
+		return nil, errors.Join(
+			fmt.Errorf("no-WASI target lacks the required memory interface"),
+			runtime.Close(ctx),
+		)
 	}
 	return reducer, nil
 }
@@ -559,7 +562,7 @@ func (reducer *avrTargetReducer) ReduceTarget(ctx context.Context, request targe
 		if index%16 == 0 {
 			include.WriteString("\n  ")
 		}
-		_, _ = fmt.Fprintf(&include, "0x%02x,", value)
+		include.WriteString(fmt.Sprintf("0x%02x,", value))
 	}
 	include.WriteString("\n};\n#define GRID_EMBEDDED_REQUEST_LENGTH (sizeof(grid_embedded_request))\n")
 	if err := writeExactLauncherFile(filepath.Join(stepDirectory, "avr-request.inc"), []byte(include.String())); err != nil {
@@ -590,8 +593,16 @@ func (reducer *avrTargetReducer) ReduceTarget(ctx context.Context, request targe
 	defer ticker.Stop()
 	for {
 		if result, decodeErr := decodeAVRTargetOutput(output.snapshot()); decodeErr == nil {
-			_ = run.Process.Kill()
-			<-done
+			// A complete framed result ends the simulator run. Killing the still-live
+			// emulator is expected, but both kill and wait outcomes remain classified.
+			if err := run.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
+				return targetwire.Result{}, fmt.Errorf("stop generated AVR target: %w", err)
+			}
+			if err := <-done; err != nil {
+				if _, ok := err.(*exec.ExitError); !ok {
+					return targetwire.Result{}, fmt.Errorf("wait for generated AVR target: %w", err)
+				}
+			}
 			return result, nil
 		}
 		select {

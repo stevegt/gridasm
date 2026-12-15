@@ -822,6 +822,8 @@ func quoteAssemblyText(value string) string {
 	var output bytes.Buffer
 	encoder := json.NewEncoder(&output)
 	encoder.SetEscapeHTML(false)
-	_ = encoder.Encode(value)
+	if err := encoder.Encode(value); err != nil {
+		panic(fmt.Errorf("encode assembly text: %w", err))
+	}
 	return strings.TrimSuffix(output.String(), "\n")
 }

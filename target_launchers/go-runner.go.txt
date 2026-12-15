@@ -8,7 +8,7 @@ import (
 	"strconv"
 
 	gridrole "gridtarget.local/gridrole"
-	"github.com/promisegrid/gridspec/x/grid-machine-language/targetwire"
+	"github.com/stevegt/gridasm/targetwire"
 )
 
 func main() {

@@ -19,7 +19,7 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 var autonomousSerial atomic.Uint64
@@ -140,7 +140,7 @@ func TestAutonomousGeneratedNodeWorkflow(t *testing.T) {
 		mode != autonomousModeGridNativeWASM {
 		t.Fatalf("unsupported autonomous mode %q", mode)
 	}
-	prefix := fmt.Sprintf("gridspec-auto-%d-%d", os.Getpid(), autonomousSerial.Add(1))
+	prefix := fmt.Sprintf("gridasm-auto-%d-%d", os.Getpid(), autonomousSerial.Add(1))
 	// Write the initial verifier status before the expensive build so a retained
 	// failure always says whether read-only verification was ever reached.
 	root := prepareAutonomousFixtureRoot(t)
@@ -659,7 +659,7 @@ func exportAutonomousGeneratedSources(t *testing.T, fixture autonomousFixture, o
 		"are not checked into Git. The nested Go module boundary keeps these mixed-\n" +
 		"language archival directories out of the repository's ordinary `go test ./...`\n" +
 		"package walk.\n")
-	rootGoMod := []byte("module github.com/promisegrid/gridspec-generated/order-fulfillment/autonomous\n\ngo 1.25.7\n")
+	rootGoMod := []byte("module github.com/stevegt/gridasm-generated/order-fulfillment/autonomous\n\ngo 1.25.7\n")
 	if err := os.MkdirAll(output, 0o755); err != nil {
 		t.Fatal(err)
 	}

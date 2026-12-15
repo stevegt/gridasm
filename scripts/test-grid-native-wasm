@@ -15,14 +15,14 @@ if ! command -v go >/dev/null 2>&1; then
 fi
 docker info >/dev/null
 
-image=${GRID_WAT_ASSEMBLER_IMAGE:-gridspec-wat2wasm:1.0.32}
-component_image=${GRID_COMPONENT_TOOLS_IMAGE:-gridspec-component-tools:wasm-tools-1.260.0-wasmtime-50.0.1}
-cache=${GRID_GRID_NATIVE_WASM_GO_CACHE:-/tmp/gridspec-grid-native-wasm-go-cache}
+image=${GRID_WAT_ASSEMBLER_IMAGE:-gridasm-wat2wasm:1.0.32}
+component_image=${GRID_COMPONENT_TOOLS_IMAGE:-gridasm-component-tools:wasm-tools-1.260.0-wasmtime-50.0.1}
+cache=${GRID_GRID_NATIVE_WASM_GO_CACHE:-/tmp/gridasm-grid-native-wasm-go-cache}
 if ! docker image inspect "$image" >/dev/null 2>&1; then
-    docker build -f x/grid-machine-language/Dockerfile.wat2wasm -t "$image" .
+    docker build -f Dockerfile.wat2wasm -t "$image" .
 fi
 if ! docker image inspect "$component_image" >/dev/null 2>&1; then
-    docker build -f x/grid-machine-language/Dockerfile.component-tools -t "$component_image" .
+    docker build -f Dockerfile.component-tools -t "$component_image" .
 fi
 
 if [ -n "${GRID_AUTONOMOUS_FIXTURE_DIR:-}" ]; then
@@ -32,7 +32,7 @@ if [ -n "${GRID_AUTONOMOUS_FIXTURE_DIR:-}" ]; then
         exit 1
     fi
 else
-    fixture=$(mktemp -d /tmp/gridspec-grid-native-wasm.XXXXXX)
+    fixture=$(mktemp -d /tmp/gridasm-grid-native-wasm.XXXXXX)
 fi
 
 environment_log=$fixture/environment.log
@@ -57,7 +57,7 @@ printf '%s\n' 'GRID-NATIVE WASM: canonical app/kernel messages through disk CAS'
 printf 'retained fixture: %s\n' "$fixture"
 if GRID_AUTONOMOUS_FIXTURE_DIR="$fixture" GRID_WAT_ASSEMBLER_IMAGE="$image" \
     GRID_COMPONENT_TOOLS_IMAGE="$component_image" GOCACHE="$cache" \
-    go test ./x/grid-machine-language -run '^TestTargetStepV1' -count=1 -v -timeout=10m \
+    go test . -run '^TestTargetStepV1' -count=1 -v -timeout=10m \
     >"$test_log" 2>&1; then
     sed -n '1,240p' "$test_log"
 else
@@ -69,7 +69,7 @@ fi
 
 printf '%s\n' 'GRID-NATIVE WASM: in-process boundary benchmarks'
 if GRID_AUTONOMOUS_FIXTURE_DIR="$fixture" GRID_WAT_ASSEMBLER_IMAGE="$image" GOCACHE="$cache" \
-    go test ./x/grid-machine-language -run '^$' \
+    go test . -run '^$' \
     -bench '^(BenchmarkTargetStepV1|BenchmarkGridPrimitiveV3)' -benchtime=10x -count=1 -timeout=10m \
     >"$benchmark_log" 2>&1; then
     sed -n '1,240p' "$benchmark_log"

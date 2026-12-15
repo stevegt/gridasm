@@ -10,8 +10,8 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/cas"
-	"github.com/promisegrid/gridspec/x/grid-machine-language/targetwire"
+	"github.com/stevegt/gridasm/cas"
+	"github.com/stevegt/gridasm/targetwire"
 )
 
 func TestGeneratedRustTargetLauncher(t *testing.T) {

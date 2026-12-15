@@ -16,8 +16,8 @@ import (
 
 	"github.com/ipfs/go-cid"
 
-	"github.com/promisegrid/gridspec/cas"
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/cas"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 const autonomousModeHeterogeneousAgents = "autonomous-heterogeneous-agents"
@@ -63,7 +63,7 @@ func TestAutonomousHeterogeneousAgentWorkflow(t *testing.T) {
 			t.Fatal("GRID_WASMTIME or wasmtime in PATH is required")
 		}
 	}
-	prefix := fmt.Sprintf("gridspec-heterogeneous-%d-%d", os.Getpid(), autonomousSerial.Add(1))
+	prefix := fmt.Sprintf("gridasm-heterogeneous-%d-%d", os.Getpid(), autonomousSerial.Add(1))
 	root := prepareAutonomousFixtureRoot(t)
 	writeAutonomousFile(t, filepath.Join(root, "verifier.log"), []byte("status=not-run\nexit_code=not-run\n"), 0o600)
 	fixture := prepareHeterogeneousContainerFixture(t, root, prefix, runtimePath)

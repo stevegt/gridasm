@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/promisegrid/gridspec/cas"
+	"github.com/stevegt/gridasm/cas"
 )
 
 func TestDirectWATRoleAndServiceModules(t *testing.T) {
@@ -134,6 +134,17 @@ func TestDirectWATRoleAndServiceModules(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	machine, err := LoadISAProgram(ctx, store, workflow.Image.Descriptor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	executor, err := loadLaunchedTargetExecutor(ctx, store, machine, roleBuild.Artifact, reducer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !executor.artifact.CID.Equals(roleSource.Artifact) {
+		t.Fatalf("launched WebAssembly source artifact = %s, want %s", executor.artifact.CID, roleSource.Artifact)
 	}
 	assertGeneratedRequestTarget(t, ctx, store, workflow, targets, reducer, "manufacturer", targets.WASM32, "manufacturer-request", "manufacturer-result")
 

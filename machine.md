@@ -2,11 +2,13 @@
 
 Status: experimental design; non-normative.
 
-This document explores a future language and execution model. It does not
-change GridSpec Version 1, any frozen protocol under `protocols/`, or the
-authority model in [`docs/architecture.md`](../../docs/architecture.md).
-Examples use illustrative shapes unless they explicitly refer to the
-experimental v0 profile under this directory.
+This document originated as an experiment inside GridSpec. It does not
+retroactively change GridSpec Version 1 or any protocol identity published by
+that source repository. In this standalone repository, the implemented
+protocols under `protocols/` and the authority model in
+[`docs/architecture.md`](docs/architecture.md) govern executable claims.
+Examples use illustrative shapes unless they explicitly refer to an
+implemented profile in this repository.
 
 This document concentrates on source environments, portable program images,
 and the deterministic machine transition boundary. In this document, the
@@ -42,9 +44,9 @@ The design permits a language per application domain and, where useful, a
 language per application. Language creation may use LLMs, but compilation of a
 selected source closure is deterministic and does not require an LLM call.
 
-## Relationship To Current GridSpec
+## Relationship To Source GridSpec
 
-Current GridSpec has a finite transaction language. A transaction event binds
+The source GridSpec repository has a finite transaction language. A transaction event binds
 an exact program, base state, result state, required closure, and previous
 event. Replay terminates because the language has no loops or recursion. The
 accepted materialized state is the compiler input, while generated code is a
@@ -53,7 +55,7 @@ derived artifact.
 This experiment preserves those useful distinctions but explores a different
 language profile:
 
-| Current GridSpec | Experimental Grid machine |
+| Source GridSpec | Experimental Grid machine |
 | --- | --- |
 | Finite state transaction | Potentially Turing-complete application program |
 | Transaction event with previous-event link | Program and run events with previous-event links |
@@ -383,8 +385,8 @@ implementations agree.
 The prototype exporter makes that retention rule mechanical:
 
 ```sh
-go run ./x/grid-machine-language/cmd/grid-target \
-  -out x/grid-machine-language/generated/order-fulfillment
+go run ./cmd/grid-target \
+  -out generated/order-fulfillment
 ```
 
 Each source and its metadata are written below
@@ -862,7 +864,7 @@ applicable acceptance process select them.
 
 ## Experimental Status
 
-### Existing Repository Behavior Retained
+### Source Repository Behavior Preserved
 
 - GridSpec Version 1 remains a finite transaction language.
 - Current state, transaction-event, authored-event, artifact, and acceptance
@@ -885,9 +887,9 @@ applicable acceptance process select them.
 
 ### Implemented Reference Kernels v0 and v1
 
-The package in this directory implements the first isolated semantic-kernel
-slice. It reuses only the repository's canonical Grid-CBOR and CAS primitives;
-it is not connected to GridSpec commands, accepted state, or normative
+The root `gridmachine` package implements the first isolated semantic-kernel
+slice. It carries the Grid-CBOR and CAS primitives extracted with the machine;
+it does not import GridSpec commands, accepted state, or transaction-language
 protocols.
 
 - Exact experimental protocol documents determine parallel v0 and v1 pCIDs;

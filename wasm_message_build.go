@@ -14,7 +14,7 @@ import (
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
 
-	"github.com/promisegrid/gridspec/gridwire"
+	"github.com/stevegt/gridasm/gridwire"
 )
 
 const (
@@ -302,9 +302,12 @@ func putTargetStepV1SourceMap(
 ) (cid.Cid, error) {
 	entries := make([]cbor.RawMessage, len(mappings))
 	for index, mapping := range mappings {
-		fields := encodeDefinedCIDSlots([]cid.Cid{
+		fields, err := encodeDefinedCIDSlots([]cid.Cid{
 			mapping.entry.Request, mapping.entry.Response, mapping.entry.Source,
 		})
+		if err != nil {
+			return cid.Undef, err
+		}
 		symbol, err := gridwire.Encode(mapping.entry.Symbol)
 		if err != nil {
 			return cid.Undef, err
@@ -398,7 +401,11 @@ func putTargetStepV1ModuleArtifact(
 			return TargetStepV1ModuleArtifact{}, fmt.Errorf("complete target-step-v1 artifact is required")
 		}
 	}
-	slots := append([][]byte{kind}, encodeDefinedCIDSlots(fields)...)
+	slots, err := encodeDefinedCIDSlots(fields)
+	if err != nil {
+		return TargetStepV1ModuleArtifact{}, err
+	}
+	slots = append([][]byte{kind}, slots...)
 	value.CID, err = putGrid(ctx, store, protocols.Artifact, slots...)
 	return value, err
 }
@@ -481,7 +488,12 @@ func putTargetStepV1BuildReceipt(
 			return TargetStepV1BuildReceipt{}, fmt.Errorf("complete target-step-v1 build receipt is required")
 		}
 	}
-	value.CID, err = putGrid(ctx, store, protocols.BuildReceipt, append([][]byte{kind}, encodeDefinedCIDSlots(fields)...)...)
+	slots, err := encodeDefinedCIDSlots(fields)
+	if err != nil {
+		return TargetStepV1BuildReceipt{}, err
+	}
+	slots = append([][]byte{kind}, slots...)
+	value.CID, err = putGrid(ctx, store, protocols.BuildReceipt, slots...)
 	return value, err
 }
 

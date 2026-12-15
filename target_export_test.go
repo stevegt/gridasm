@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/promisegrid/gridspec/cas"
+	"github.com/stevegt/gridasm/cas"
 )
 
 func TestExportRoleArtifactRetainsGeneratedCode(t *testing.T) {
