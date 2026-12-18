@@ -1,0 +1,24 @@
+name: Todo stack validation
+on:
+  push:
+    branches:
+      - architecture/meta-assembly-reconciliation
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: .agents/skills/todo-stack/scripts/todo-stack/go.mod
+          cache-dependency-path: .agents/skills/todo-stack/scripts/todo-stack/go.sum
+      - name: Build todo-stack
+        working-directory: .agents/skills/todo-stack/scripts/todo-stack
+        run: GOWORK=off go build -o "$RUNNER_TEMP/todo-stack" .
+      - name: Validate and inspect task stack
+        run: |
+          "$RUNNER_TEMP/todo-stack" validate --scope default
+          "$RUNNER_TEMP/todo-stack" peek --scope default
+          git diff --exit-code
