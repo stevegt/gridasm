@@ -669,3 +669,37 @@ Derive the machine’s low-level state, control format, primitives, and promise 
 
 ## Details
 Treat the concern as an unresolved architectural decision. The existing ISA remains an immutable experimental baseline, not the accepted final machine. Do not silently redefine its semantics or reuse its CID for an incompatible design.
+
+# 1797113050106423540 — Reconcile Gridasm meta-assembly architecture
+
+## Actor
+gridasm
+
+## Purpose
+Separate the common deterministic assembly mechanism from independently selected machine definitions and physical execution targets.
+
+## Requested result
+Reconcile architecture documentation and inventory the existing implementation boundaries before behavior-preserving reorganization. Treat the existing ISA v2 and the candidate promise-native micro-ISA as separate machine definitions.
+
+## Acceptance
+- Preserve the existing governing task 1797112938636902630, its nine acceptance requirements, prerequisites and source evidence.
+- Preserve ISA v2 semantics, content identities, and historical generated artifacts.
+- Identify machine-specific instruction, encoding, state, and execution responsibilities separately from reusable assembly and target backend responsibilities.
+- Document the intended boundaries and a behavior-preserving reorganization plan; do not claim a heterogeneous-machine experiment or complete-agent qualification until tested.
+- Validate the stack with the original Go todo-stack executable and retain unresolved work on the runnable stack.
+
+## Graph
+- Name: reconcile_meta_assembly_architecture
+- Kind: task
+- URL: ../docs/meta-assembly-reconciliation.md
+
+## Prerequisites
+None.
+
+## Source evidence
+- Repository owner direction: Gridasm is a meta-assembler; applications may select different machine definitions.
+- docs/meta-assembly-reconciliation.md, commit 8c00886d7d127560ae03be0be5fe27ecb50cbb41
+- Governing decision 1797112938636902630 remains open.
+
+## Details
+This task supplements rather than replaces the governing decision. Complete this reconciliation before proceeding with the promise-native machine design. The owner authorized connector-side emulation of the needed stack operations; the original Go implementation remains the authoritative validator.
